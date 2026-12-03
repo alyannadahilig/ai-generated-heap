@@ -3,22 +3,25 @@ name: C CI
 on:
   push:
     branches:
-      - "*"
+      - "**"
 
   pull_request:
     branches:
-      - "*"
+      - "**"
 
 jobs:
-  build:
-
+  build-and-test:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Build
+      - name: Display compiler version
+        run: gcc --version
+
+      - name: Build project
         run: make
 
-      - name: Run Tests
+      - name: Run test suite
         run: make test

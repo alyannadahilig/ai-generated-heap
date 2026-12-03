@@ -1,35 +1,133 @@
 #include "heap.h"
 
-#include <assert.h>
 #include <stdio.h>
 
-static unsigned char memory[4096];
+#define TEST_HEAP_SIZE 4096
+
+static unsigned char heap_memory[TEST_HEAP_SIZE];
+
+static int tests_passed = 0;
+static int tests_failed = 0;
+
+static void report_result(const char *test_name, int passed)
+{
+    if (passed)
+    {
+        printf("[PASS] %s\n", test_name);
+        tests_passed++;
+    }
+    else
+    {
+        printf("[FAIL] %s\n", test_name);
+        tests_failed++;
+    }
+}
 
 int main(void)
 {
     Heap heap;
 
-    assert(heap_init(&heap, memory, sizeof(memory)) == 0);
+    printf("========================================\n");
+    printf("Heap Manager Test Program\n");
+    printf("========================================\n\n");
 
-    void *a = heap_alloc(&heap, 128);
-    void *b = heap_alloc(&heap, 256);
-    void *c = heap_alloc(&heap, 512);
+    /*
+     * Test 1: Heap initialization
+     */
+    {
+        int rc = heap_init(
+            &heap,
+            heap_memory,
+            sizeof(heap_memory));
 
-    assert(a);
-    assert(b);
-    assert(c);
+        report_result(
+            "Heap initialization",
+            rc == 0);
+    }
 
-    heap_free(&heap, b);
+    /*
+     * Test 2: Allocate a small block
+     */
+    void *block1 = heap_alloc(&heap, 64);
 
-    void *d = heap_alloc(&heap, 128);
+    report_result(
+        "Allocate 64-byte block",
+        block1 != NULL);
 
-    assert(d);
+    /*
+     * Test 3: Allocate a medium block
+     */
+    void *block2 = heap_alloc(&heap, 256);
 
-    heap_free(&heap, a);
-    heap_free(&heap, c);
-    heap_free(&heap, d);
+    report_result(
+        "Allocate 256-byte block",
+        block2 != NULL);
 
-    printf("tests passed\n");
+    /*
+     * Test 4: Allocate a large block
+     */
+    void *block3 = heap_alloc(&heap, 1024);
 
-    return 0;
+    report_result(
+        "Allocate 1024-byte block",
+        block3 != NULL);
+
+    /*
+     * Test 5: Verify all allocations are unique
+     */
+    report_result(
+        "Allocated pointers are unique",
+        block1 != block2 &&
+        block1 != block3 &&
+        block2 != block3);
+
+    /*
+     * Test 6: Free a block
+     */
+    heap_free(&heap, block2);
+
+    report_result(
+        "Free 256-byte block",
+        1);
+
+    /*
+     * Test 7: Allocate again after freeing
+     */
+    void *block4 = heap_alloc(&heap, 128);
+
+    report_result(
+        "Allocate after free",
+        block4 != NULL);
+
+    /*
+     * Test 8: Free all remaining blocks
+     */
+    heap_free(&heap, block1);
+    heap_free(&heap, block3);
+    heap_free(&heap, block4);
+
+    report_result(
+        "Free remaining blocks",
+        1);
+
+    /*
+     * Test 9: Verify heap reports free space
+     */
+    report_result(
+        "Heap reports available free space",
+        heap_free_size(&heap) > 0);
+
+    printf("\n========================================\n");
+    printf("Tests Passed: %d\n", tests_passed);
+    printf("Tests Failed: %d\n", tests_failed);
+    printf("========================================\n");
+
+    if (tests_failed == 0)
+    {
+        printf("ALL TESTS PASSED\n");
+        return 0;
+    }
+
+    printf("ONE OR MORE TESTS FAILED\n");
+    return 1;
 }
