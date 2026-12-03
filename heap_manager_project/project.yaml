@@ -1,0 +1,8 @@
+name: heap-manager
+version: 1.0.0
+language: c
+allocator: first-fit
+features:
+  - block-splitting
+  - coalescing
+  - calloc
