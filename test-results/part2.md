@@ -21,3 +21,10 @@ Tests Failed: 0
 ========================================
 ALL TESTS PASSED
 
+## GitHub Actions Testing
+
+Initially, GitHub was not detecting my workflow because the .github folder was located inside the heap-manager-buildable subfolder rather than the root of the repository.
+
+After moving the workflow to the correct location and updating the working directory, I pushed the changes to my branch. GitHub Actions successfully compiled the heap manager and ran the test program without any errors.
+
+This confirmed that the automation works.
