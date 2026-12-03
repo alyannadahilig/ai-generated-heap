@@ -1,5 +1,0 @@
----
-triple:          'arm64-apple-darwin'
-binary-path:     '/Users/rome/Desktop/CS301/generated_heap/ai_heap'
-relocations:     []
-...
