@@ -1,0 +1,1 @@
+I noticed that Tests 7 and 9 always pass because they use 1 as the result. Can you change them to actually check if the available memory increases after freeing the blocks? Keep everything else the same.
