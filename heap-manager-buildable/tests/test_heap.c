@@ -2,6 +2,8 @@
 
 #include <stdio.h>
 
+#include <stddef.h>
+
 #define TEST_HEAP_SIZE 4096
 
 static unsigned char heap_memory[TEST_HEAP_SIZE];
@@ -91,13 +93,17 @@ int main(void)
         block2 != block3);
 
     /*
-     * Test 7: Free a block
-     */
+    * Test 7: Free a block
+    */
+    size_t free_before_free = heap_free_size(&heap);
+
     heap_free(&heap, block2);
+
+    size_t free_after_free = heap_free_size(&heap);
 
     report_result(
         "Free 256-byte block",
-        1);
+        free_after_free > free_before_free);
 
     /*
      * Test 8: Allocate again after freeing
@@ -109,15 +115,19 @@ int main(void)
         block4 != NULL);
 
     /*
-     * Test 9: Free all remaining blocks
-     */
+    * Test 9: Free all remaining blocks
+    */
+    size_t free_before_cleanup = heap_free_size(&heap);
+
     heap_free(&heap, block1);
     heap_free(&heap, block3);
     heap_free(&heap, block4);
 
+    size_t free_after_cleanup = heap_free_size(&heap);
+
     report_result(
         "Free remaining blocks",
-        1);
+        free_after_cleanup > free_before_cleanup);
 
     /*
      * Test 10: Verify heap reports free space
