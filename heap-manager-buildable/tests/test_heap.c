@@ -46,7 +46,16 @@ int main(void)
     }
 
     /*
-     * Test 2: Allocate a small block
+     * Test 2: Allocate 0 bytes
+     */
+    void *zero_block = heap_alloc(&heap, 0);
+
+    report_result(
+        "Allocate 0-byte block returns NULL",
+        zero_block == NULL);
+
+    /*
+     * Test 3: Allocate a small block
      */
     void *block1 = heap_alloc(&heap, 64);
 
@@ -55,7 +64,7 @@ int main(void)
         block1 != NULL);
 
     /*
-     * Test 3: Allocate a medium block
+     * Test 4: Allocate a medium block
      */
     void *block2 = heap_alloc(&heap, 256);
 
@@ -64,7 +73,7 @@ int main(void)
         block2 != NULL);
 
     /*
-     * Test 4: Allocate a large block
+     * Test 5: Allocate a large block
      */
     void *block3 = heap_alloc(&heap, 1024);
 
@@ -73,7 +82,7 @@ int main(void)
         block3 != NULL);
 
     /*
-     * Test 5: Verify all allocations are unique
+     * Test 6: Verify all allocations are unique
      */
     report_result(
         "Allocated pointers are unique",
@@ -82,7 +91,7 @@ int main(void)
         block2 != block3);
 
     /*
-     * Test 6: Free a block
+     * Test 7: Free a block
      */
     heap_free(&heap, block2);
 
@@ -91,7 +100,7 @@ int main(void)
         1);
 
     /*
-     * Test 7: Allocate again after freeing
+     * Test 8: Allocate again after freeing
      */
     void *block4 = heap_alloc(&heap, 128);
 
@@ -100,7 +109,7 @@ int main(void)
         block4 != NULL);
 
     /*
-     * Test 8: Free all remaining blocks
+     * Test 9: Free all remaining blocks
      */
     heap_free(&heap, block1);
     heap_free(&heap, block3);
@@ -111,7 +120,7 @@ int main(void)
         1);
 
     /*
-     * Test 9: Verify heap reports free space
+     * Test 10: Verify heap reports free space
      */
     report_result(
         "Heap reports available free space",

@@ -118,9 +118,7 @@ void *heap_alloc(Heap *heap, size_t size)
 
 void heap_free(Heap *heap, void *ptr)
 {
-    (void)heap;
-
-    if (!ptr)
+    if (!heap || !ptr)
     {
         return;
     }
