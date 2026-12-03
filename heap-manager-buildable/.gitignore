@@ -1,0 +1,31 @@
+# Build artifacts
+*.o
+*.obj
+*.a
+*.so
+*.dll
+*.dylib
+*.exe
+
+# Executables
+test_heap
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Coverage
+*.gcda
+*.gcno
+*.info
+coverage/
+
+# Clang tooling
+compile_commands.json
+
+
+.DS_Store
