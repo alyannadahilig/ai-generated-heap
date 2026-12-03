@@ -1,101 +1,81 @@
 #include "heap.h"
 
 #include <stdint.h>
-#include <stddef.h>
 
 #define ALIGNMENT 8U
+
+typedef struct BlockHeader
+{
+    size_t size;
+    int free;
+    struct BlockHeader *next;
+    struct BlockHeader *prev;
+} BlockHeader;
 
 static size_t align_up(size_t n)
 {
     return (n + (ALIGNMENT - 1)) & ~(ALIGNMENT - 1);
 }
 
-typedef struct BlockHeader
-{
-    size_t size;
-    int free;
-
-    struct BlockHeader *next;
-    struct BlockHeader *prev;
-} BlockHeader;
-
-struct Heap
-{
-    void *region;
-    size_t region_size;
-    BlockHeader *first;
-};
-
 #define HEADER_SIZE align_up(sizeof(BlockHeader))
 #define MIN_SPLIT_SIZE (HEADER_SIZE + ALIGNMENT)
 
-static void split_block(BlockHeader *block, size_t requested)
+static void split_block(BlockHeader *b, size_t req)
 {
-    size_t remaining;
-
-    if (block->size <= requested + MIN_SPLIT_SIZE)
+    if (b->size <= req + MIN_SPLIT_SIZE)
     {
         return;
     }
 
-    remaining = block->size - requested - HEADER_SIZE;
+    BlockHeader *n =
+        (BlockHeader *)((uint8_t *)b + HEADER_SIZE + req);
 
-    BlockHeader *new_block =
-        (BlockHeader *)((uint8_t *)block +
-                        HEADER_SIZE +
-                        requested);
+    n->size = b->size - req - HEADER_SIZE;
+    n->free = 1;
+    n->next = b->next;
+    n->prev = b;
 
-    new_block->size = remaining;
-    new_block->free = 1;
-    new_block->next = block->next;
-    new_block->prev = block;
-
-    if (new_block->next)
+    if (n->next)
     {
-        new_block->next->prev = new_block;
+        n->next->prev = n;
     }
 
-    block->next = new_block;
-    block->size = requested;
+    b->next = n;
+    b->size = req;
 }
 
-static void coalesce(BlockHeader *block)
+static void coalesce(BlockHeader *b)
 {
-    if (block->next && block->next->free)
+    if (b->next && b->next->free)
     {
-        BlockHeader *next = block->next;
+        BlockHeader *n = b->next;
 
-        block->size += HEADER_SIZE + next->size;
-        block->next = next->next;
+        b->size += HEADER_SIZE + n->size;
+        b->next = n->next;
 
-        if (block->next)
+        if (b->next)
         {
-            block->next->prev = block;
+            b->next->prev = b;
         }
     }
 
-    if (block->prev && block->prev->free)
+    if (b->prev && b->prev->free)
     {
-        BlockHeader *prev = block->prev;
+        BlockHeader *p = b->prev;
 
-        prev->size += HEADER_SIZE + block->size;
-        prev->next = block->next;
+        p->size += HEADER_SIZE + b->size;
+        p->next = b->next;
 
-        if (prev->next)
+        if (p->next)
         {
-            prev->next->prev = prev;
+            p->next->prev = p;
         }
     }
 }
 
 int heap_init(Heap *heap, void *region, size_t region_size)
 {
-    if (!heap || !region)
-    {
-        return -1;
-    }
-
-    if (region_size <= HEADER_SIZE)
+    if (!heap || !region || region_size <= HEADER_SIZE)
     {
         return -1;
     }
@@ -122,20 +102,15 @@ void *heap_alloc(Heap *heap, size_t size)
 
     size = align_up(size);
 
-    BlockHeader *current = heap->first;
-
-    while (current)
+    for (BlockHeader *c = heap->first; c; c = c->next)
     {
-        if (current->free && current->size >= size)
+        if (c->free && c->size >= size)
         {
-            split_block(current, size);
+            split_block(c, size);
+            c->free = 0;
 
-            current->free = 0;
-
-            return (uint8_t *)current + HEADER_SIZE;
+            return (uint8_t *)c + HEADER_SIZE;
         }
-
-        current = current->next;
     }
 
     return NULL;
@@ -150,22 +125,17 @@ void heap_free(Heap *heap, void *ptr)
         return;
     }
 
-    BlockHeader *block =
+    BlockHeader *b =
         (BlockHeader *)((uint8_t *)ptr - HEADER_SIZE);
 
-    block->free = 1;
+    b->free = 1;
 
-    coalesce(block);
+    coalesce(b);
 }
 
 size_t heap_total_size(const Heap *heap)
 {
-    if (!heap)
-    {
-        return 0;
-    }
-
-    return heap->region_size;
+    return heap ? heap->region_size : 0;
 }
 
 size_t heap_free_size(const Heap *heap)
@@ -177,16 +147,12 @@ size_t heap_free_size(const Heap *heap)
 
     size_t total = 0;
 
-    BlockHeader *current = heap->first;
-
-    while (current)
+    for (BlockHeader *c = heap->first; c; c = c->next)
     {
-        if (current->free)
+        if (c->free)
         {
-            total += current->size;
+            total += c->size;
         }
-
-        current = current->next;
     }
 
     return total;
